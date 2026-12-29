@@ -21,7 +21,7 @@ In CoppeliaSim, the ABB IRB 4600 stacked **18 trays in two layers** and returned
 | Mean time per tray | 9.20 s | **6.48 s** |
 | Equivalent rate | 391.30 trays/h | **555.27 trays/h** |
 
-*The [PDF, Tables 4 and 5](Project/Report.pdf) supplies the baseline. The [18-row run log](Project/Reference-Run.csv) records the revised design. Both rates exclude pallet exchange and downtime.*
+*[Tables 5 and 7 in the PDF](Project/Report.pdf) supply the baseline. The [18-row run log](Project/Reference-Run.csv) records the revised design. Both rates exclude pallet exchange and downtime.*
 
 ## Contents
 
@@ -53,7 +53,7 @@ The scene contains the controller. To test a change, edit the embedded **Palleti
 | [Project/Palletizer.lua](Project/Palletizer.lua) | Controller source, including motion, checks and logging |
 | [Project/Reference-Run.csv](Project/Reference-Run.csv) | Target coordinates, event times and release residuals for each tray |
 | [Project/Demo.mp4](Project/Demo.mp4) | Full run at normal speed with on-screen captions |
-| [Project/Report.pdf](Project/Report.pdf) | 12-page project report with a group-only cover |
+| [Project/Report.pdf](Project/Report.pdf) | 24-page report with 22 numbered equations, linked figures and two appendices |
 | [Figures/](Figures/) | Simulation views, animations, dimensioned diagrams and plots |
 
 ## 1.0 Introduction
@@ -270,9 +270,9 @@ For the branch used by the controller, the following equations give the six join
 
 ```math
 \begin{aligned}
-q_1 &= \operatorname{atan2}(y,x)\\
-q_2 &= \operatorname{atan2}(r,v)-\operatorname{atan2}(b\sin\delta,a+b\cos\delta)\\
-q_3 &= \delta-\frac{\pi}{2}+\operatorname{atan2}(175,1270)\\
+q_1 &= \mathrm{atan2}(y,x)\\
+q_2 &= \mathrm{atan2}(r,v)-\mathrm{atan2}(b\sin\delta,a+b\cos\delta)\\
+q_3 &= \delta-\frac{\pi}{2}+\mathrm{atan2}(175,1270)\\
 q_4 &= 0\\
 q_5 &= \frac{\pi}{2}-q_2-q_3\\
 q_6 &= q_1+\frac{\pi}{2}
@@ -295,7 +295,7 @@ At pickup the top of the package is 820 + 140 = 960 mm above the floor. At the f
 r &= \sqrt{1120^2+(-1350)^2}-175=1579.109\ \mathrm{mm}\\
 v &= 960+374.939-655=679.939\ \mathrm{mm}\\
 D &\approx 0.040374,\qquad \delta\approx87.686^\circ\\
-q_1 &= \operatorname{atan2}(-1350,1120)\approx-50.320^\circ\\
+q_1 &= \mathrm{atan2}(-1350,1120)\approx-50.320^\circ\\
 q_5 &\approx90^\circ-18.540^\circ-5.532^\circ=65.928^\circ
 \end{aligned}
 ```
@@ -307,7 +307,7 @@ q_5 &\approx90^\circ-18.540^\circ-5.532^\circ=65.928^\circ
 r &= \sqrt{(-1420)^2+(-1120)^2}-175=1633.535\ \mathrm{mm}\\
 v &= 275+374.939-655=-5.061\ \mathrm{mm}\\
 D &\approx-0.062006,\qquad \delta\approx93.555^\circ\\
-q_1 &= \operatorname{atan2}(-1120,-1420)\approx-141.736^\circ\\
+q_1 &= \mathrm{atan2}(-1120,-1420)\approx-141.736^\circ\\
 q_6 &\approx-141.736^\circ+90^\circ=-51.736^\circ
 \end{aligned}
 ```
@@ -337,7 +337,7 @@ T_{\mathrm{place}}=
 \end{bmatrix}
 ```
 
-The third column points down in both matrices. The other two tool axes also remain fixed despite a 91.416° base turn. The [report, Section 4.6](Project/Report.pdf) records a TCP difference below 0.001 mm between the simulated and calculated positions at both poses. A separate forward substitution of the inverse solutions also reproduced the pickup and all 18 target poses from the CSV. This checks the consistency of the equations and frames. Physical positioning requires a separate measurement.
+The third column points down in both matrices. The other two tool axes also remain fixed despite a 91.416° base turn. The [report, Section 6.6](Project/Report.pdf) records a TCP difference below 0.001 mm between the simulated and calculated positions at both poses. A separate forward substitution of the inverse solutions also reproduced the pickup and all 18 target poses from the CSV. This checks the consistency of the equations and frames. Physical positioning requires a separate measurement.
 
 ## 7.0 Control system and programming
 
@@ -545,7 +545,7 @@ The mean logged residual is **0.00025 mm** and the maximum is **0.00039 mm** at 
 
 ![Time spent per pallet in four activities, with the largest reduction in the combined outward and return crossings](Figures/Savings.png)
 
-*Figure 8. Per-pallet time by operation, derived from [Table 4 and Section 6.2 of the PDF](Project/Report.pdf). The two crossings together save 36.00 s, or 73.6% of the total saving.*
+*Figure 8. Per-pallet time by operation, derived from [Table 7 in Section 9.4 of the PDF](Project/Report.pdf). The two crossings together save 36.00 s, or 73.6% of the total saving.*
 
 The belt speed increased from 0.50 to 0.60 m/s and the travel height fell from 1190 to 1080 mm. Feeding already fits inside the delivery and return interval, so increasing belt speed further would mainly increase waiting time at pickup. The larger opportunity is to evaluate the arm path under realistic speed, acceleration and payload limits.
 
@@ -553,7 +553,7 @@ The comparison changes deck height, travel height, belt speed, dwell and motion 
 
 ### 9.5 Collision and clearance analysis
 
-The [report, Section 6.3](Project/Report.pdf) describes two separate checks. At 50 ms intervals, the arm showed no intersection with the 38 fixed equipment shapes tested. A second replay found no tray overlap greater than 0.1 mm across 2,337 samples. These checks cover sampled poses only. Contact between samples remains possible.
+The [report, Section 9.5](Project/Report.pdf) describes two separate checks. At 50 ms intervals, the arm showed no intersection with the 38 fixed equipment shapes tested. A second replay found no tray overlap greater than 0.1 mm across 2,337 samples. These checks cover sampled poses only. Contact between samples remains possible.
 
 The [cycle log](Project/Reference-Run.csv) stores release and return events. It does not contain continuous clearance measurements. A follow-up should record the minimum separation along the path, especially as the tool retracts past trays on layer 2.
 
