@@ -7,6 +7,8 @@ Semester 1, 2026/2027 · Implementation of Robot Arm Simulation in Assembly Line
 
 [**Watch the simulation**](Project/Demo.mp4) · [**Read the PDF**](Project/Report.pdf) · [**Download the scene**](Project/FloorPalletizer.ttt) · [**Review the Lua controller**](Project/Palletizer.lua) · [**Inspect the data**](Project/Reference-Run.csv)
 
+[**Motion and speed plots**](#96-recorded-robot-motion) · [**Cycle comparison**](#91-cycle-time-analysis) · [**Download the motion log**](Analysis/Data/floor-motion.csv) · [**Reproduce the charts**](Analysis/README.md)
+
 ## Abstract
 
 Can a single robot stack 12-can trays on a floor pallet in an average of 6–7 seconds per tray? Lowering the pallet by 365 mm increased the distance the tool had to descend. To recover time, we started lowering the tray during horizontal travel and fed the next tray while the arm was away from the conveyor.
@@ -22,6 +24,10 @@ In CoppeliaSim, the ABB IRB 4600 stacked **18 trays in two layers** and returned
 | Equivalent rate | 391.30 trays/h | **555.27 trays/h** |
 
 *[Tables 5 and 7 in the PDF](Project/Report.pdf) supply the baseline. The [18-row run log](Project/Reference-Run.csv) records the revised design. Both rates exclude pallet exchange and downtime.*
+
+![Completed tray cycles over time for both designs](Figures/Motion/Completed-cycles.png)
+
+The floor cell finished all 18 cycles while the raised cell had completed 12. Each step counts a return to the conveyor. We recorded both runs in CoppeliaSim, using the published floor scene and a [reconstruction of the earlier schedule](Analysis/README.md#what-the-raised-configuration-represents).
 
 ## Contents
 
@@ -54,6 +60,7 @@ The scene contains the controller. To test a change, edit the embedded **Palleti
 | [Project/Reference-Run.csv](Project/Reference-Run.csv) | Target coordinates, event times and release residuals for each tray |
 | [Project/Demo.mp4](Project/Demo.mp4) | Full run at normal speed with on-screen captions |
 | [Project/Report.pdf](Project/Report.pdf) | 24-page report with 22 numbered equations, linked figures and two appendices |
+| [Analysis/](Analysis/README.md) | Motion logger, six exported CSVs, validation checks and plotting script |
 | [Figures/](Figures/) | Simulation views, animations, dimensioned diagrams and plots |
 
 ## 1.0 Introduction
@@ -469,6 +476,10 @@ The [full demonstration video](Project/Demo.mp4) uses geometry and recorded moti
 
 ### 9.1 Cycle time analysis
 
+![Time for each cycle compared with the 6–7 second target band](Figures/Motion/Cycle-time.png)
+
+The shaded band marks the 6–7 s target. The first cycle includes the initial feed. From tray 2 onwards, each floor cycle saves 2.70 s against the raised schedule. At tray 10 the tool changes height without lengthening the cycle. [Floor log](Analysis/Data/floor-cycles.csv) · [Reconstructed raised log](Analysis/Data/raised-cycles.csv)
+
 The first tray starts 0.90 m from pickup, which adds 1.50 s of initial feeding. The first complete cycle therefore takes 7.90 s. Each of the remaining 17 cycles takes 6.40 s. The [reference run](Project/Reference-Run.csv) records the following milestones in simulation seconds.
 
 | Tray | Pickup ready | Release | Return home | Cycle duration |
@@ -514,9 +525,13 @@ For an additional delay of d seconds per pallet, the effective rate becomes
 Q(d)=\frac{64800}{116.70+d}.
 ```
 
-A hypothetical 15 s pallet change would reduce the rate to about 492 trays/h. This example illustrates sensitivity to downtime. The model contains no pallet exchange.
+The zero-delay point uses the last return time. Each additional point uses the clock at a five-second checkpoint during a single idle period following that return.
 
 </details>
+
+![Equivalent hourly output with up to 60 seconds of simulated idle time](Figures/Motion/Exchange-delay.png)
+
+A 15 s wait reduced the floor cell’s equivalent rate from **555.27 to 492.03 trays/h**. It would take 48.90 s of extra waiting on the floor cell alone to erase its time advantage over the raised cell with no wait. The simulation measures elapsed idle time without moving a replacement pallet. [Floor checkpoints](Analysis/Data/floor-idle.csv) · [Raised checkpoints](Analysis/Data/raised-idle.csv)
 
 ### 9.3 Placement accuracy
 
@@ -531,6 +546,10 @@ e_i=\sqrt{(x_i-x_{t,i})^2+(y_i-y_{t,i})^2+(z_i-z_{t,i})^2}.
 *Figure 7. Each bar uses the logged `error_mm` value multiplied by 1000 to show micrometres. The two layers use the same scale.*
 
 The mean logged residual is **0.00025 mm** and the maximum is **0.00039 mm** at tray 16. All 18 values are below the programmed 1 mm threshold. The controller also checks the tray orientation at release. These small distances describe numerical agreement under rigid attachment. They cannot predict ABB hardware repeatability, vacuum slip or the final position after a real tray settles.
+
+![Tray centre errors in micrometres mapped to the two pallet layers](Figures/Motion/Placement-map.png)
+
+Every row has its largest numerical error in the column farthest from the robot. The layer 2 maximum occurs at the same horizontal position as the layer 1 maximum, at x = −1420 mm and y = −1580 mm. This pattern describes the rigid model only.
 
 ### 9.4 Performance optimisation
 
@@ -547,7 +566,7 @@ The mean logged residual is **0.00025 mm** and the maximum is **0.00039 mm** at 
 
 *Figure 8. Per-pallet time by operation, derived from [Table 7 in Section 9.4 of the PDF](Project/Report.pdf). The two crossings together save 36.00 s, or 73.6% of the total saving.*
 
-The belt speed increased from 0.50 to 0.60 m/s and the travel height fell from 1190 to 1080 mm. Feeding already fits inside the delivery and return interval, so increasing belt speed further would mainly increase waiting time at pickup. The larger opportunity is to evaluate the arm path under realistic speed, acceleration and payload limits.
+The belt speed increased from 0.50 to 0.60 m/s and the travel height fell from 1190 to 1080 mm. Feeding already fits inside the delivery and return interval, so increasing belt speed further would mainly increase waiting time at pickup. The next test should apply acceleration and payload constraints to the recorded path.
 
 The comparison changes deck height, travel height, belt speed, dwell and motion timing together. It cannot isolate the effect of lowering the pallet. The runnable scene reproduces the revised design. The earlier design is documented in the PDF.
 
@@ -589,6 +608,49 @@ print(f"Mean {mean(errors):.5f} mm, max {max(errors):.5f} mm at tray {errors.ind
 
 </details>
 
+### 9.6 Recorded robot motion
+
+The [floor motion log](Analysis/Data/floor-motion.csv) contains **2,335 poses** from 0.00 to 116.70 s, including the starting pose. Each row records J1–J6 and the world coordinates of the vacuum pad. The controller sets the angles directly. These traces show the motion in the kinematic scene.
+
+![Six measured joint angles across the first transfer](Figures/Motion/Joint-angles.png)
+
+During the first cycle the tray was ready at 1.50 s, pickup occurred at 1.90 s and release at 5.10 s. The graph uses time from the ready signal. J4 stayed at 0° throughout all 18 cycles.
+
+![Recorded height of the gripper for trays 1 and 10](Figures/Motion/Gripper-height.png)
+
+The two trays share the same horizontal destination. The pad released tray 10 at **415 mm**, exactly one tray height above the first 275 mm release to the displayed precision. Both transfers took 6.40 s from ready signal to return.
+
+<details>
+<summary><strong>How the wrist keeps a tray aligned</strong></summary>
+
+![J1 and J6 follow the same change with a fixed offset](Figures/Motion/Base-wrist.png)
+
+The base turned 91.416° between pickup and the first release. The measured difference J6 − J1 stayed at 90° for all 2,335 samples. This agrees with the inverse solution in Section 6.
+
+</details>
+
+### 9.7 Joint speed and axis limits
+
+![Angular velocities from successive joint readings during tray 1](Figures/Motion/Velocity.png)
+
+We divided each change in angle by 0.05 s. The dashed J6 curve coincides with J1 because the angular offset is constant. The sign reverses as the robot retraces its path.
+
+![Peak joint speeds over all trays compared with ABB maximum axis speeds](Figures/Motion/Speed-limits.png)
+
+J1 and J6 reached **99.93°/s** over their fastest sampled intervals. J1 used the greatest proportion of its [ABB maximum](Analysis/README.md#rebuild-the-charts-from-the-included-logs), **57.1% of 175°/s**. This calculation averages motion over each interval. Faster changes between samples, acceleration, payload and grip still require testing.
+
+### 9.8 Tool path and reach
+
+![Three-dimensional gripper paths from the conveyor to all 18 releases](Figures/Motion/Tool-path.png)
+
+The 18 outward paths share one pickup and nine horizontal targets. The return paths retrace the transfers, so the graph shows only pickup through release. Each vertical pair of dots marks a 140 mm layer change.
+
+![Plan view of the nine destinations with a dashed nominal reach arc](Figures/Motion/Reach.png)
+
+The farthest destination lies **2.124 m** from the base axis in plan view. The 2.55 m arc gives a distance reference. A horizontal distance alone cannot validate the required height or wrist orientation. The controller checks the joints against the scene limits, and the recorded tool position at all 18 releases was within 0.001 mm of its commanded point.
+
+[Rebuild all 11 charts and inspect the assumptions](Analysis/README.md) · [Back to contents](#contents)
+
 ## 10.0 Advantages and challenges
 
 | Aspect | Benefit | Limitation or implementation challenge |
@@ -605,7 +667,7 @@ The [OSHA industrial robot systems manual](https://www.osha.gov/otm/section-4-sa
 ## 11.0 Recommendations
 
 1. **Validate the load and grip first.** Weigh the loaded tray and tool, locate the combined centre of mass and check the manufacturer’s load diagram. Test representative film and record seal failures and slip under controlled conditions.
-2. **Check the complete trajectory.** Record joint speed, acceleration and minimum separation. Refine the time step near the pallet and evaluate continuous collision checks before reducing any motion duration.
+2. **Check the complete trajectory.** Extend the 50 ms speed check to include acceleration and minimum separation. Refine the time step near the pallet and evaluate continuous collision checks before reducing any motion duration.
 3. **Separate the design changes.** Hold the schedule constant while changing deck height, then vary travel height, overlap, belt speed and dwell individually. Compare elapsed time and clearance for every run.
 4. **Test disturbances and recovery.** Vary tray offset, skew and arrival time. Record missed detections, failed pickups and recovery time. Report the variation over repeated runs.
 5. **Measure sustained output.** Include pallet exchange, stops and rejected trays. Calculate accepted trays per operating hour and estimate cost per accepted pallet before making an investment decision.
